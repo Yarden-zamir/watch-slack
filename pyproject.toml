@@ -1,0 +1,28 @@
+[project]
+name = "watch-slack"
+version = "0.1.0"
+description = "Watch Slack with no model calls and wake an agent or script only when a matching message arrives"
+readme = "README.md"
+license = "MIT"
+authors = [
+    { name = "Yarden Zamir", email = "dev@yarden-zamir.com" }
+]
+requires-python = ">=3.15"
+dependencies = [
+    "claude-mcp-call @ git+https://github.com/Yarden-zamir/claude-mcp-call@v0.5.1",
+]
+
+[project.scripts]
+watch-slack = "watch_slack:main"
+
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.ruff]
+line-length = 120
