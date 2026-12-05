@@ -8,9 +8,25 @@ authors = [
     { name = "Yarden Zamir", email = "dev@yarden-zamir.com" }
 ]
 requires-python = ">=3.15"
+keywords = ["slack", "watch", "agent", "mcp", "claude-code", "webhook", "notifications"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Communications :: Chat",
+    "Typing :: Typed",
+]
 dependencies = [
     "claude-mcp-call @ git+https://github.com/Yarden-zamir/claude-mcp-call@v0.5.1",
 ]
+
+[project.urls]
+Homepage = "https://github.com/Yarden-zamir/watch-slack"
+Issues = "https://github.com/Yarden-zamir/watch-slack/issues"
 
 [project.scripts]
 watch-slack = "watch_slack:main"
