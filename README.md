@@ -180,6 +180,7 @@ The Claude Code process stays warm between checks. It restarts every 30 minutes 
 ## Reliability
 
 - After `--max-failures` failed reads in a row (default 3), the command exits 1. A logged-out Slack does not look like a quiet Slack.
+- A Slack rate limit does not count as a failed read. The next check waits 60 seconds, and longer after each rate limit in a row (up to 5 minutes). After 5 times `--max-failures` rate limits in a row, the command exits 1.
 - `--state` writes positions after each check, so a crash does not lose or repeat events.
 - Search can return messages late or out of order. `watch-slack` remembers the IDs that it saw, so a late message fires one time.
 
@@ -190,7 +191,7 @@ The Claude Code process stays warm between checks. It restarts every 30 minutes 
 
 ## Limits
 
-- Polling is not real time. The default interval is 30 seconds.
+- Polling is not real time. The default interval is 10 seconds, or 5 seconds when you watch only threads, channels and reactions. Lower intervals can reach Slack rate limits, because each check makes one Slack call for each watched item.
 - `--dms`, `--mentions`, `--broadcasts`, `--group`, `--search` and the discovery of `--my-threads` use Slack search. Search can be up to a minute late.
 - `--channel` finds thread replies only in its newest 100 top-level messages.
 - `--my-threads` reads threads with an older parent only on every 4th check, and reads at most 15 of them.

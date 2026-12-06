@@ -42,6 +42,12 @@ MAX_SEEN = 2000
 MAX_SAVED_THREADS = 300
 TZ_SLACK_SECONDS = 3600  # Slack prints reply times with a zone abbreviation only. Allow one hour of error.
 DISCOVERY_SECONDS = 600  # How often --my-threads looks for new threads that you posted in.
+# Slack search allows about 20 calls a minute, reads about 50. Targets that never search can check faster.
+FAST_KINDS: frozenset[Kind] = frozenset({"thread", "channel", "reactions"})
+FAST_INTERVAL, DEFAULT_INTERVAL = 5.0, 10.0
+RATE_LIMIT_MARKERS = ("ratelimit", "rate_limit", "rate limit", "too many requests", "429")
+RATE_LIMIT_WAIT = 60.0  # First wait after a rate limit. It grows with each rate limit in a row, up to 5 minutes.
+RATE_LIMIT_MAX_WAIT = 300.0
 
 
 class WatchError(RuntimeError):
@@ -119,6 +125,7 @@ class Target:
     threads: dict[str, ThreadState] = field(default_factory=dict)
     reacted: set[str] = field(default_factory=set)  # "emoji|user_id"
     failures: int = 0
+    rate_limits: int = 0
     polls: int = 0
     discovered_at: float = 0.0
 
@@ -231,6 +238,7 @@ class Watcher:
         self._factory = session_factory or self._default_session
         self._mcp: McpSession | None = None
         self._started = 0.0
+        self.backoff = 0.0  # Seconds to wait before the next poll after a rate limit.
         start = config.since if config.since is not None else time.time()
         for t in self.targets:
             t.floor = t.cursor = f"{start:.6f}"
@@ -399,7 +407,11 @@ class Watcher:
     # --- Poll --------------------------------------------------------------------------------
 
     def poll(self) -> list[Event]:
-        """Read every target one time. Return new events. Raise WatchError when Slack keeps failing."""
+        """Read every target one time. Return new events. Raise WatchError when Slack keeps failing.
+
+        After a rate limit, `backoff` holds the seconds to wait before the next poll.
+        """
+        self.backoff = 0.0
         self._discover_my_threads()
         plans = [(t, self._primary_calls(t)) for t in self.targets]
         answers = self._run([c for _, calls in plans for c in calls])
@@ -413,16 +425,31 @@ class Watcher:
             if failed:
                 self._failed(t, failed[0])
                 continue
-            t.failures = 0
+            t.failures = t.rate_limits = 0
             ok = [a for a in got if not isinstance(a, ToolFailed)]
             events += self._handle(t, ok, thread_reads)
             t.polls += 1
         events += self._read_threads(thread_reads)
         return events
 
+    @property
+    def default_interval(self) -> float:
+        """Seconds between polls when the caller does not choose: faster when no target uses Slack search."""
+        return FAST_INTERVAL if all(t.kind in FAST_KINDS for t in self.targets) else DEFAULT_INTERVAL
+
     def _failed(self, t: Target, error: ToolFailed) -> None:
-        t.failures += 1
         reason = " ".join(str(error).split())[:300]
+        if any(marker in reason.lower() for marker in RATE_LIMIT_MARKERS):
+            # A rate limit means Slack works but wants fewer calls. Wait longer instead of stopping,
+            # but stop when it never clears, so a blocked watcher does not look like a quiet Slack.
+            t.rate_limits += 1
+            self.backoff = max(self.backoff, min(RATE_LIMIT_MAX_WAIT, RATE_LIMIT_WAIT * t.rate_limits))
+            limit = self.config.max_failures * 5
+            log(f"{t.label}: rate limited ({t.rate_limits}/{limit}), next poll in {self.backoff:g}s")
+            if t.rate_limits >= limit:
+                raise WatchError(f"{t.label}: rate limited {limit} times in a row: {reason}")
+            return
+        t.failures += 1
         log(f"{t.label}: read failed ({t.failures}/{self.config.max_failures}): {reason}")
         if t.failures >= self.config.max_failures:
             raise WatchError(f"{t.label}: {self.config.max_failures} failed reads in a row: {reason}")
@@ -641,11 +668,15 @@ class Watcher:
             t.threads = {ts: ThreadState(*v) for ts, v in s.get("threads", {}).items()}
 
 
-def watch(config: Config, interval: float = 30) -> Iterator[list[Event]]:
-    """Yield each non-empty batch of events. Raise WatchError when Slack cannot be read."""
+def watch(config: Config, interval: float | None = None) -> Iterator[list[Event]]:
+    """Yield each non-empty batch of events. Raise WatchError when Slack cannot be read.
+
+    `interval` defaults to 5 seconds when no target uses Slack search, else 10 seconds.
+    """
     with Watcher(config) as watcher:
+        every = interval or watcher.default_interval
         while True:
             events = watcher.poll()
             if events:
                 yield events
-            time.sleep(interval)
+            time.sleep(max(every, watcher.backoff))

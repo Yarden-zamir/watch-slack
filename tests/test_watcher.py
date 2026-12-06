@@ -136,3 +136,21 @@ def test_state_round_trip_prevents_repeats() -> None:
     again = make(Config(threads=["C1:1796360000.000001"]), lambda c: thread(*replies))
     again.load_state(json.loads(json.dumps(w.state())))
     assert again.poll() == []
+
+
+def test_rate_limits_back_off_instead_of_stopping() -> None:
+    def limited(c: Call) -> ToolFailed:
+        return ToolFailed(c, "execution_failed: ratelimited")
+
+    w = make(Config(dms=True, max_failures=1), limited)
+    assert w.poll() == [] and w.backoff == 60
+    assert w.poll() == [] and w.backoff == 120
+    with pytest.raises(WatchError, match="rate limited 5 times"):
+        for _ in range(3):
+            w.poll()
+
+
+def test_default_interval_is_faster_without_search() -> None:
+    no_search = make(Config(threads=["C1:1796360000.000001"], reactions=["C1:1796360000.000001"]), lambda c: "")
+    with_search = make(Config(threads=["C1:1796360000.000001"], dms=True), lambda c: "")
+    assert (no_search.default_interval, with_search.default_interval) == (5, 10)

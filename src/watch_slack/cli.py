@@ -98,7 +98,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     mode.add_argument("--once", action="store_true", help="poll one time against --since and exit")
     mode.add_argument("--follow", action="store_true", help="run until stopped and emit every batch")
     run.add_argument("--since", default="", help="start point: 30m, 2h, 1d, a Slack ts, or ISO time (default: now)")
-    run.add_argument("--interval", type=float, default=30, help="seconds between polls (default 30)")
+    run.add_argument("--interval", type=float, default=None,
+                     help="seconds between polls (default 10, or 5 when only --thread, --channel, --reactions)")
     run.add_argument("--timeout", default="", help="wait mode: stop after this (e.g. 2h) and exit 3")
     run.add_argument("--settle", type=float, default=0, help="after a match, wait this many seconds for more")
     run.add_argument("--state", type=Path, help="JSON file that keeps positions across restarts")
@@ -154,14 +155,15 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         watcher.resolve()
-        log(f"watching {', '.join(t.label for t in watcher.targets)} every {args.interval:g}s (no model calls)")
+        interval = args.interval or watcher.default_interval
+        log(f"watching {', '.join(t.label for t in watcher.targets)} every {interval:g}s (no model calls)")
         while True:
             events = watcher.poll()
             if events and args.settle and not args.follow:
                 time.sleep(args.settle)
                 events += watcher.poll()
             save()
-            if args.interval > LONG_IDLE_SECONDS:
+            if interval > LONG_IDLE_SECONDS:
                 # The warm session holds one open HTTP request between polls. Long holds can hit Claude Code
                 # request timeouts, so close it and pay one ~3 s start per poll instead.
                 watcher.close()
@@ -183,7 +185,8 @@ def main(argv: list[str] | None = None) -> int:
             if deadline is not None and time.monotonic() >= deadline:
                 log("timeout with no match")
                 return EXIT_NONE
-            remaining = args.interval if deadline is None else min(args.interval, deadline - time.monotonic())
+            wait = max(interval, watcher.backoff)
+            remaining = wait if deadline is None else min(wait, deadline - time.monotonic())
             time.sleep(max(0.0, remaining))
     except KeyboardInterrupt:
         return EXIT_NONE
