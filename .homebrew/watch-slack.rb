@@ -17,12 +17,13 @@ class WatchSlack < Formula
 
   def install
     # Both packages use only the Python standard library, so they install as plain source folders.
+    # -P keeps the current folder off sys.path, so a local watch_slack.py cannot replace the package.
     libexec.install "src/watch_slack"
     resource("claude-mcp-call").stage { libexec.install "src/claude_mcp_call" }
     (bin/"watch-slack").write <<~SH
       #!/bin/bash
       export PYTHONPATH="#{libexec}${PYTHONPATH:+:$PYTHONPATH}"
-      exec "#{formula_opt_bin("python@3.15")}/python3.15" -m watch_slack "$@"
+      exec "#{formula_opt_bin("python@3.15")}/python3.15" -P -m watch_slack "$@"
     SH
     chmod 0755, bin/"watch-slack"
   end

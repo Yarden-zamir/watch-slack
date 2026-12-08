@@ -251,3 +251,9 @@ def test_timeout_exits_3(slack: Slack, env: dict[str, str]) -> None:
     run = Run(["--thread", f"{slack.channel}:{message}", "--timeout", "8", *connection()], env)
     code, _ = run.finish(seconds=60)
     assert code == 3
+
+
+def test_a_local_watch_slack_py_does_not_replace_the_command(tmp_path: Path, env: dict[str, str]) -> None:
+    (tmp_path / "watch_slack.py").write_text("raise SystemExit('the local file ran')\n")
+    done = subprocess.run([*COMMAND, "--help"], cwd=tmp_path, capture_output=True, text=True, env=env, check=False)
+    assert done.returncode == 0 and "--config" in done.stdout, done.stderr
