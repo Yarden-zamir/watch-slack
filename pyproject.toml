@@ -1,6 +1,6 @@
 [project]
 name = "watch-slack"
-version = "0.1.1"
+version = "0.2.0"
 description = "Watch Slack with no model calls and wake an agent or script only when a matching message arrives"
 readme = "README.md"
 license = "MIT"

@@ -1,0 +1,469 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Yarden-zamir/watch-slack/main/config.schema.json",
+  "title": "watch-slack config",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "broadcasts": {
+          "description": "@here, @channel, @everyone in your channels",
+          "type": "boolean"
+        },
+        "channel": {
+          "description": "channel ID, link, or #name: new messages and new replies in its threads",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "config-dir": {
+          "description": "Claude Code folder with Slack (default: the first folder with the Slack plugin on)",
+          "type": "string"
+        },
+        "contains": {
+          "description": "text contains this (any, no case)",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "cooldown": {
+          "description": "--follow: minimum seconds between --webhook and --exec runs",
+          "type": "number"
+        },
+        "dms": {
+          "description": "new DMs and group DMs",
+          "type": "boolean"
+        },
+        "edits": {
+          "description": "also fire when a watched message is edited",
+          "type": "boolean"
+        },
+        "emoji": {
+          "description": "reaction name, e.g. white_check_mark",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "exec": {
+          "description": "run this shell command for each batch, with the batch JSON on stdin",
+          "type": "string"
+        },
+        "follow": {
+          "description": "run until stopped and emit every batch",
+          "type": "boolean"
+        },
+        "from": {
+          "description": "author name or user ID",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "group": {
+          "description": "user group handle, e.g. @oncall",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "include-self": {
+          "description": "also fire on your own messages (loop risk)",
+          "type": "boolean"
+        },
+        "interval": {
+          "description": "seconds between polls (default 10, or 5 when only --thread, --channel, --reactions)",
+          "type": "number"
+        },
+        "json": {
+          "description": "print JSON (one line per batch with --follow)",
+          "type": "boolean"
+        },
+        "lookback": {
+          "description": "--my-threads: days of your posts to follow",
+          "type": "number"
+        },
+        "max-failures": {
+          "description": "stop after this many failed reads in a row",
+          "type": "integer"
+        },
+        "max-text": {
+          "description": "cut message text to this many characters",
+          "type": "integer"
+        },
+        "mentions": {
+          "description": "new messages that @-mention you",
+          "type": "boolean"
+        },
+        "my-threads": {
+          "description": "new replies in threads you posted in recently",
+          "type": "boolean"
+        },
+        "no-bots": {
+          "description": "ignore bot and app messages",
+          "type": "boolean"
+        },
+        "no-channel-replies": {
+          "description": "--channel: top-level messages only",
+          "type": "boolean"
+        },
+        "once": {
+          "description": "poll one time against --since and exit",
+          "type": "boolean"
+        },
+        "reactions": {
+          "description": "message link or CHANNEL:TS: new reactions",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "recycle-minutes": {
+          "description": "restart the warm session after this",
+          "type": "number"
+        },
+        "search": {
+          "description": "new messages that match a Slack search",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "server": {
+          "description": "Slack MCP server name in Claude Code",
+          "type": "string"
+        },
+        "settle": {
+          "description": "after a match, wait this many seconds for more",
+          "type": "number"
+        },
+        "since": {
+          "description": "start point: 30m, 2h, 1d, a Slack ts, or ISO time (default: now)",
+          "type": "string"
+        },
+        "slack-host": {
+          "description": "workspace host for links (default: learned from Slack)",
+          "type": "string"
+        },
+        "state": {
+          "description": "JSON file that keeps positions across restarts (default for a named --follow watch: ~/.local/state/watch-slack/<watch>.json)",
+          "type": "string"
+        },
+        "thread": {
+          "description": "message link or CHANNEL:TS: new replies",
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "timeout": {
+          "description": "wait mode: stop after this (e.g. 2h) and exit 3",
+          "type": "string"
+        },
+        "webhook": {
+          "description": "POST each batch as JSON to this URL",
+          "type": "string"
+        },
+        "webhook-secret": {
+          "description": "sign the body: X-Watch-Signature: sha256=<hex HMAC> ($WATCH_SLACK_WEBHOOK_SECRET)",
+          "type": "string"
+        }
+      },
+      "description": "Options for every run. A named watch and the command line win."
+    },
+    "watches": {
+      "type": "object",
+      "description": "Named watches: run one with `watch-slack <name>`.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "broadcasts": {
+            "description": "@here, @channel, @everyone in your channels",
+            "type": "boolean"
+          },
+          "channel": {
+            "description": "channel ID, link, or #name: new messages and new replies in its threads",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "config-dir": {
+            "description": "Claude Code folder with Slack (default: the first folder with the Slack plugin on)",
+            "type": "string"
+          },
+          "contains": {
+            "description": "text contains this (any, no case)",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "cooldown": {
+            "description": "--follow: minimum seconds between --webhook and --exec runs",
+            "type": "number"
+          },
+          "dms": {
+            "description": "new DMs and group DMs",
+            "type": "boolean"
+          },
+          "edits": {
+            "description": "also fire when a watched message is edited",
+            "type": "boolean"
+          },
+          "emoji": {
+            "description": "reaction name, e.g. white_check_mark",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "exec": {
+            "description": "run this shell command for each batch, with the batch JSON on stdin",
+            "type": "string"
+          },
+          "follow": {
+            "description": "run until stopped and emit every batch",
+            "type": "boolean"
+          },
+          "from": {
+            "description": "author name or user ID",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "group": {
+            "description": "user group handle, e.g. @oncall",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "include-self": {
+            "description": "also fire on your own messages (loop risk)",
+            "type": "boolean"
+          },
+          "interval": {
+            "description": "seconds between polls (default 10, or 5 when only --thread, --channel, --reactions)",
+            "type": "number"
+          },
+          "json": {
+            "description": "print JSON (one line per batch with --follow)",
+            "type": "boolean"
+          },
+          "lookback": {
+            "description": "--my-threads: days of your posts to follow",
+            "type": "number"
+          },
+          "max-failures": {
+            "description": "stop after this many failed reads in a row",
+            "type": "integer"
+          },
+          "max-text": {
+            "description": "cut message text to this many characters",
+            "type": "integer"
+          },
+          "mentions": {
+            "description": "new messages that @-mention you",
+            "type": "boolean"
+          },
+          "my-threads": {
+            "description": "new replies in threads you posted in recently",
+            "type": "boolean"
+          },
+          "no-bots": {
+            "description": "ignore bot and app messages",
+            "type": "boolean"
+          },
+          "no-channel-replies": {
+            "description": "--channel: top-level messages only",
+            "type": "boolean"
+          },
+          "once": {
+            "description": "poll one time against --since and exit",
+            "type": "boolean"
+          },
+          "reactions": {
+            "description": "message link or CHANNEL:TS: new reactions",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "recycle-minutes": {
+            "description": "restart the warm session after this",
+            "type": "number"
+          },
+          "search": {
+            "description": "new messages that match a Slack search",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "server": {
+            "description": "Slack MCP server name in Claude Code",
+            "type": "string"
+          },
+          "settle": {
+            "description": "after a match, wait this many seconds for more",
+            "type": "number"
+          },
+          "since": {
+            "description": "start point: 30m, 2h, 1d, a Slack ts, or ISO time (default: now)",
+            "type": "string"
+          },
+          "slack-host": {
+            "description": "workspace host for links (default: learned from Slack)",
+            "type": "string"
+          },
+          "state": {
+            "description": "JSON file that keeps positions across restarts (default for a named --follow watch: ~/.local/state/watch-slack/<watch>.json)",
+            "type": "string"
+          },
+          "thread": {
+            "description": "message link or CHANNEL:TS: new replies",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "timeout": {
+            "description": "wait mode: stop after this (e.g. 2h) and exit 3",
+            "type": "string"
+          },
+          "webhook": {
+            "description": "POST each batch as JSON to this URL",
+            "type": "string"
+          },
+          "webhook-secret": {
+            "description": "sign the body: X-Watch-Signature: sha256=<hex HMAC> ($WATCH_SLACK_WEBHOOK_SECRET)",
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
